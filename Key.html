@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔐 BB84 Quantum Key Adventure</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, sans-serif; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            min-height: 100vh; 
+            color: #333;
+        }
+        
+        .page { 
+            display: none; 
+            min-height: 100vh; 
+            padding: 20px; 
+            padding-bottom: 80px; 
+            animation: fadeIn 0.5s; 
+        }
+        .page.active { display: block; }
+        
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(20px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        
+        .container { max-width: 800px; margin: 0 auto; }
+        
+        .header { 
+            text-align: center; 
+            padding: 20px 0; 
+            border-bottom: 3px solid rgba(255,255,255,0.3); 
+            margin-bottom: 20px; 
+        }
+        .header h1 { 
+            font-size: 1.8em; 
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .step { 
+            display: inline-block; 
+            background: linear-gradient(135deg, #FF6B6B, #FFE66D); 
+            padding: 8px 20px; 
+            border-radius: 20px; 
+            font-size: 0.9em; 
+            margin-top: 10px;
+            color: #333;
+            font-weight: bold;
+        }
+        
+        .card { 
+            background: rgba(255,255,255,0.95); 
+            border-radius: 20px; 
+            padding: 25px; 
+            margin-bottom: 20px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .card h2 { 
+            color: #6B5CE7; 
+            margin-bottom: 15px; 
+            font-size: 1.3em; 
+        }
+        .card h3 {
+            color: #6B5CE7;
+            margin: 20px 0 15px 0;
+        }
+        .card p { 
+            line-height: 1.8; 
+            color: #555; 
+            margin-bottom: 12px; 
+        }
+        
+        .info { 
+            background: linear-gradient(135deg, #E8F5E9, #C8E6C9); 
+            border-left: 4px solid #4CAF50; 
+            padding: 15px 20px; 
+            border-radius: 0 15px 15px 0; 
+            margin: 15px 0; 
+            color: #2E7D32;
+        }
+        .info.warn { 
+            background: linear-gradient(135deg, #FFF8E1, #FFECB3); 
+            border-color: #FFC107; 
+            color: #F57F17;
+        }
+        .info.danger { 
+            background: linear-gradient(135deg, #FFEBEE, #FFCDD2); 
+            border-color: #F44336; 
+            color: #C62828;
+        }
+        .info.success { 
+            background: linear-gradient(135deg, #E8F5E9, #C8E6C9); 
+            border-color: #4CAF50; 
+            color: #2E7D32;
+        }
+        
+        .chars { 
+            display: flex; 
+            justify-content: center; 
+            gap: 20px; 
+            margin: 20px 0; 
+            flex-wrap: wrap; 
+        }
+        .char { 
+            text-align: center; 
+            padding: 20px;
+            background: linear-gradient(135deg, #fff, #f8f9fa);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 120px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            border: 3px solid transparent;
+        }
+        .char:hover { 
+            transform: translateY(-5px) scale(1.05);
+        }
+        .char.alice:hover { border-color: #FF6B6B; }
+        .char.bob:hover { border-color: #4ECDC4; }
+        .char.eve:hover { border-color: #9B59B6; }
+        .char .icon { 
+            font-size: 3.5em; 
+            margin-bottom: 10px;
+        }
+        .char .name { 
+            font-weight: bold; 
+            font-size: 1.2em;
+            margin-bottom: 5px;
+        }
+        .char .role { 
+            color: #888; 
+            font-size: 0.9em; 
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white;
+            border-radius: 25px;
+            padding: 30px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            animation: modalPop 0.3s;
+        }
+        @keyframes modalPop {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .modal-content .char-icon { font-size: 5em; margin-bottom: 15px; }
+        .modal-content h3 { color: #6B5CE7; margin-bottom: 15px; font-size: 1.5em; }
+        .modal-content p { color: #666; line-height: 1.8; margin-bottom: 20px; }
+        .modal-close {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+        }
+        
+        .basis-row { 
+            display: flex; 
+            justify-content: center; 
+            gap: 25px; 
+            margin: 20px 0; 
+            flex-wrap: wrap; 
+        }
+        .basis-box { 
+            background: linear-gradient(135deg, #fff, #f0f0f0); 
+            padding: 20px 30px; 
+            border-radius: 20px; 
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        .basis-box .sym { font-size: 2em; margin-bottom: 10px; }
+        .basis-box .ph { font-size: 1.8em; color: #6B5CE7; margin: 10px 0; }
+        
+        .btn { 
+            padding: 14px 35px; 
+            font-size: 1.1em; 
+            border: none; 
+            border-radius: 25px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            transition: all 0.3s;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+        .btn:hover { transform: translateY(-3px); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-p { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        .btn-s { background: linear-gradient(135deg, #f5f5f5, #e0e0e0); color: #333; }
+        .btn-d { background: linear-gradient(135deg, #FF6B6B, #ee5a5a); color: white; }
+        .btn-w { background: linear-gradient(135deg, #FFE66D, #ffd93d); color: #333; }
+        .btn-g { background: linear-gradient(135deg, #4ECDC4, #44a08d); color: white; }
+        .btn-grp { display: flex; justify-content: center; gap: 15px; margin: 25px 0; flex-wrap: wrap; }
+        
+        .nav { 
+            display: flex; 
+            justify-content: space-between; 
+            margin-top: 25px; 
+            padding-top: 20px; 
+            border-top: 2px solid rgba(107, 92, 231, 0.2); 
+        }
+        
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin: 15px 0; 
+            font-size: 0.95em;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+        th, td { padding: 12px 8px; text-align: center; border: 1px solid #e0e0e0; }
+        th { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        td { background: white; }
+        .bit { color: #4CAF50; font-weight: bold; font-size: 1.2em; }
+        .bas { color: #FF9800; font-size: 1.2em; }
+        .pho { color: #6B5CE7; font-size: 1.3em; }
+        td.match { background: #E8F5E9 !important; }
+        td.nomatch { background: #f5f5f5 !important; opacity: 0.6; }
+        
+        .animation-container {
+            position: relative;
+            height: 200px;
+            background: linear-gradient(135deg, #E8EAF6, #C5CAE9);
+            border-radius: 20px;
+            margin: 20px 0;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 40px;
+        }
+        .anim-person { text-align: center; z-index: 10; }
+        .anim-person .icon { font-size: 3em; }
+        .anim-person .name { margin-top: 10px; font-weight: bold; color: #333; }
+        .anim-path {
+            position: absolute;
+            left: 15%;
+            right: 15%;
+            top: 50%;
+            height: 4px;
+            background: linear-gradient(90deg, #FF6B6B, #4ECDC4);
+            transform: translateY(-50%);
+        }
+        .photon-particle {
+            position: absolute;
+            font-size: 2em;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 20;
+        }
+        @keyframes flyPhoton {
+            0% { left: 15%; opacity: 1; }
+            100% { left: 80%; opacity: 1; }
+        }
+        .eve-intercept {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2.5em;
+            z-index: 15;
+        }
+        @keyframes evePulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.2); }
+        }
+        
+        .grid { display: flex; justify-content: center; gap: 10px; margin: 20px 0; flex-wrap: wrap; }
+        .box { 
+            width: 60px; height: 80px; 
+            background: linear-gradient(135deg, #fff, #f8f9fa); 
+            border-radius: 15px; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            border: 3px solid #e0e0e0;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .box:hover { transform: translateY(-5px); border-color: #6B5CE7; }
+        .box.sel { background: linear-gradient(135deg, #FFEBEE, #FFCDD2); border-color: #F44336; }
+        .box .num { font-size: 0.8em; color: #888; }
+        .box .val { font-size: 1.5em; color: #6B5CE7; }
+        
+        .opts { display: flex; flex-direction: column; gap: 12px; margin: 20px 0; }
+        .opt { 
+            background: linear-gradient(135deg, #fff, #f8f9fa); 
+            padding: 18px; border-radius: 15px; 
+            cursor: pointer; border: 3px solid transparent; 
+            display: flex; align-items: center; gap: 15px; 
+            transition: all 0.3s;
+        }
+        .opt:hover { transform: translateX(10px); border-color: #6B5CE7; }
+        .opt.sel { border-color: #F44336; background: linear-gradient(135deg, #FFEBEE, #fff); }
+        .opt .ic { font-size: 2em; }
+        .opt h4 { margin-bottom: 5px; color: #333; }
+        .opt p { color: #888; margin: 0; font-size: 0.9em; }
+        
+        .stats { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); 
+            gap: 15px; 
+            margin: 20px 0; 
+        }
+        .stat { 
+            background: linear-gradient(135deg, #fff, #f8f9fa); 
+            padding: 20px; border-radius: 15px; text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        .stat .v { font-size: 2em; font-weight: bold; color: #6B5CE7; }
+        .stat .l { color: #888; font-size: 0.9em; margin-top: 5px; }
+        
+        .result { 
+            text-align: center; padding: 30px; border-radius: 20px; margin: 20px 0;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .result.neutral { background: linear-gradient(135deg, #E3F2FD, #BBDEFB); border: 3px solid #2196F3; }
+        .result .ic { font-size: 4em; }
+        .result h2 { margin: 15px 0; color: #333; }
+        .result .qber { font-size: 2.5em; font-weight: bold; color: #6B5CE7; }
+        
+        .key-box { 
+            background: linear-gradient(135deg, #E8F5E9, #C8E6C9); 
+            padding: 25px; border-radius: 20px; text-align: center; margin: 20px 0;
+        }
+        .key-box .key { 
+            font-family: monospace; font-size: 2em; letter-spacing: 8px; 
+            color: #4CAF50; margin: 15px 0; background: white; padding: 15px; border-radius: 10px;
+        }
+        
+        .dec-btns { display: flex; justify-content: center; gap: 25px; margin: 25px 0; flex-wrap: wrap; }
+        .dec-btn { 
+            padding: 25px 35px; border-radius: 20px; cursor: pointer; 
+            text-align: center; border: 4px solid; min-width: 180px; 
+            transition: all 0.3s; background: white;
+        }
+        .dec-btn:hover { transform: scale(1.08); }
+        .dec-btn.use { border-color: #4CAF50; }
+        .dec-btn.use:hover { background: linear-gradient(135deg, #E8F5E9, #C8E6C9); }
+        .dec-btn.disc { border-color: #F44336; }
+        .dec-btn.disc:hover { background: linear-gradient(135deg, #FFEBEE, #FFCDD2); }
+        .dec-btn .ic { font-size: 3em; margin-bottom: 10px; }
+        .dec-btn h3 { color: #333; }
+        .dec-btn p { color: #666; font-size: 0.9em; margin-top: 5px; }
+        
+        .game-res { text-align: center; padding: 40px; border-radius: 25px; margin: 20px 0; }
+        .game-res.win { background: linear-gradient(135deg, #FFE66D, #4ECDC4); border: 4px solid #FFD700; }
+        .game-res.lose { background: linear-gradient(135deg, #FFCDD2, #EF9A9A); border: 4px solid #F44336; }
+        .game-res .ic { font-size: 5em; }
+        .game-res h2 { font-size: 2em; margin: 20px 0; color: #333; }
+        
+        .timeline { padding-left: 30px; margin: 20px 0; position: relative; }
+        .timeline::before { 
+            content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 4px; 
+            background: linear-gradient(to bottom, #667eea, #764ba2, #f093fb);
+        }
+        .tl-item { 
+            position: relative; margin-bottom: 20px; padding: 15px 20px; 
+            background: white; border-radius: 15px;
+        }
+        .tl-item::before { 
+            content: ''; position: absolute; left: -26px; top: 20px; 
+            width: 14px; height: 14px; background: #667eea; border-radius: 50%; border: 3px solid white;
+        }
+        .tl-item h4 { color: #6B5CE7; margin-bottom: 8px; }
+        .tl-item p { margin: 0; color: #666; }
+        
+        .dots { 
+            position: fixed; bottom: 0; left: 0; right: 0; 
+            background: rgba(255,255,255,0.95); padding: 15px; 
+            display: flex; justify-content: center; gap: 8px;
+        }
+        .dot { width: 12px; height: 12px; border-radius: 50%; background: #e0e0e0; transition: all 0.3s; }
+        .dot.active { background: linear-gradient(135deg, #667eea, #764ba2); transform: scale(1.4); }
+        .dot.done { background: #4CAF50; }
+        
+        .rule-box { background: linear-gradient(135deg, #FFF8E1, #FFECB3); padding: 20px; border-radius: 15px; margin: 15px 0; }
+        .rule-box h4 { color: #F57F17; margin-bottom: 12px; }
+        .rule-box ul { margin-left: 20px; color: #555; }
+        .rule-box li { margin: 8px 0; }
+    </style>
+</head>
+<body>
+
+<!-- Modals -->
+<div class="modal" id="modalAlice">
+    <div class="modal-content">
+        <div class="char-icon">👧🔦</div>
+        <h3>Alice - ผู้ส่งรหัส</h3>
+        <p>Alice เป็นนักวิทยาศาสตร์ผู้ฉลาด เธอต้องการส่งรหัสลับไปให้ Bob โดยใช้โฟตอน</p>
+        <p><strong>หน้าที่:</strong> สุ่มเลือกบิต (0 หรือ 1) และฐาน (➕ หรือ ✖️) แล้วส่งโฟตอนไปให้ Bob</p>
+        <button class="modal-close" onclick="closeModal('Alice')">เข้าใจแล้ว! 👍</button>
+    </div>
+</div>
+<div class="modal" id="modalBob">
+    <div class="modal-content">
+        <div class="char-icon">👦💻</div>
+        <h3>Bob - ผู้รับรหัส</h3>
+        <p>Bob เป็นเพื่อนที่ดีของ Alice เขาต้องรับโฟตอนและพยายามอ่านรหัสให้ถูกต้อง</p>
+        <p><strong>หน้าที่:</strong> สุ่มเลือกฐานเพื่อวัดโฟตอนที่ได้รับ ถ้าฐานตรงกับ Alice จะได้ค่าถูก!</p>
+        <button class="modal-close" onclick="closeModal('Bob')">เข้าใจแล้ว! 👍</button>
+    </div>
+</div>
+<div class="modal" id="modalEve">
+    <div class="modal-content">
+        <div class="char-icon">🦹‍♀️🔍</div>
+        <h3>Eve - ผู้ดักฟัง</h3>
+        <p>Eve เป็นสายลับ! เธอพยายามดักฟังรหัสลับระหว่างทาง</p>
+        <p><strong>ปัญหาของ Eve:</strong> เธอต้องสุ่มฐานเพื่อวัดโฟตอน ถ้าสุ่มผิด โฟตอนจะเปลี่ยน ทำให้ Bob รู้ว่ามีคนดักฟัง!</p>
+        <button class="modal-close" onclick="closeModal('Eve')">เข้าใจแล้ว! 👍</button>
+    </div>
+</div>
+
+<!-- Page 1 -->
+<div class="page active" id="p1">
+    <div class="container">
+        <div class="header">
+            <h1>🔐✨ Key Matcher ✨🔐</h1>
+            <p style="color:rgba(255,255,255,0.8);margin-top:10px;">เกมผจญภัยโลกควอนตัม!</p>
+        </div>
+        <div class="card">
+            <h2>📖 BB84 protocol คืออะไร?</h2>
+            <p><strong>BB84 protocol </strong> เป็นวิธีส่งรหัสลับที่ใช้หลักฟิสิกส์ควอนตัม คิดค้นโดย <strong>Bennett & Brassard</strong> ปี <strong>1984</strong></p>
+            <div class="info success">🌟 จุดเด่น: ถ้ามีใครแอบดักฟัง เราจะรู้ได้ทันที!</div>
+        </div>
+        <div class="card">
+            <h2>👥 ตัวละครของเรา <span style="font-size:0.7em;color:#888;">(คลิกเพื่อดูรายละเอียด)</span></h2>
+            <div class="chars">
+                <div class="char alice" onclick="openModal('Alice')"><div class="icon">👧🔦</div><div class="name" style="color:#FF6B6B;">Alice</div><div class="role">ผู้ส่งรหัส</div></div>
+                <div class="char bob" onclick="openModal('Bob')"><div class="icon">👦💻</div><div class="name" style="color:#4ECDC4;">Bob</div><div class="role">ผู้รับรหัส</div></div>
+                <div class="char eve" onclick="openModal('Eve')"><div class="icon">🦹‍♀️🔍</div><div class="name" style="color:#9B59B6;">Eve</div><div class="role">ผู้ดักฟัง</div></div>
+            </div>
+        </div>
+        <div class="card">
+            <h2>🔢 Bit & Basis</h2>
+            <p><strong>Bit</strong> = หน่วยข้อมูลจิ๋ว มีค่าได้แค่ <strong style="color:#4CAF50;">0</strong> หรือ <strong style="color:#FF6B6B;">1</strong></p>
+            <p><strong>Basis</strong> = "แว่นวิเศษ" ที่ใช้อ่านโฟตอน มี 2 แบบ:</p>
+            <div class="basis-row">
+                <div class="basis-box"><div class="sym">➕</div><div><strong>ฐานแนวตั้ง-แนวนอน(rectangular basis) </strong></div><div class="ph">↑ →</div><div style="color:#888;">0 &nbsp; 1</div></div>
+                <div class="basis-box"><div class="sym">✖️</div><div><strong>ฐานทแยงมุม (diagonal basis) </strong></div><div class="ph">↗ ↘</div><div style="color:#888;">0 &nbsp; 1</div></div>
+            </div>
+        </div>
+        <div class="card">
+            <h2>📏 กฎของเกม</h2>
+            <div class="info success">✅ ฐานตรงกัน = อ่านค่าถูก 100%!</div>
+            <div class="info warn">🎲 ฐานไม่ตรง = อ่านค่าสุ่ม 50/50</div>
+            <div class="info danger">🚨 QBER ≥ 11% = น่าจะมีคนดักฟัง!</div>
+        </div>
+        <div class="card">
+            <h2>🎯 วิธีชนะ</h2>
+            <div class="rule-box">
+                <h4>🏆 กติกา:</h4>
+                <ul>
+                    <li>ดู QBER แล้ว<strong>ตัดสินใจ</strong>ว่าจะใช้รหัสหรือไม่</li>
+                
+                </ul>
+            </div>
+        </div>
+        <div class="btn-grp"><button class="btn btn-p" onclick="go(2)">🚀 เริ่มผจญภัย! →</button></div>
+    </div>
+</div>
+
+<!-- Page 2: Alice -->
+<div class="page" id="p2">
+    <div class="container">
+        <div class="header"><h1>👧🔦 Alice ส่งโฟตอน</h1><div class="step">ขั้นตอนที่ 1 / 11</div></div>
+        <div class="card">
+            <h2>📤 ส่งโฟตอนวิเศษ 10 ตัว!</h2>
+            <p>Alice จะสุ่ม <strong>บิต (0/1)</strong> และ <strong>ฐาน (➕/✖️)</strong> แล้วสร้างโฟตอนส่งไปให้ Bob</p>
+            <div class="btn-grp"><button class="btn btn-p" id="btnA" onclick="aliceSend()">✨ สุ่มและส่งโฟตอน!</button></div>
+            <div id="aliceAnim" style="display:none;">
+                <div class="animation-container" id="aliceAnimBox">
+                    <div class="anim-person"><div class="icon">👧🔦</div><div class="name">Alice</div></div>
+                    <div class="anim-path"></div>
+                    <div class="anim-person"><div class="icon">👦💻</div><div class="name">Bob</div></div>
+                </div>
+            </div>
+            <div id="aliceRes" style="display:none;">
+                <h3>📊 โฟตอนที่ Alice ส่ง:</h3>
+                <div class="grid" id="aliceGrid"></div>
+                <div style="overflow-x:auto;"><table><thead><tr><th>ตำแหน่ง</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr></thead><tbody id="aliceTb"></tbody></table></div>
+                <div class="info success">✨ โฟตอนกำลังเดินทางไปหา Bob...</div>
+            </div>
+        </div>
+        <div class="nav"><button class="btn btn-s" onclick="go(1)">← ย้อนกลับ</button><button class="btn btn-g" id="to3" onclick="go(3)" disabled>ถัดไป →</button></div>
+    </div>
+</div>
+
+<!-- Page 3: Eve Choice -->
+<div class="page" id="p3">
+    <div class="container">
+        <div class="header"><h1>🦹‍♀️ Eve จะดักฟังไหม?</h1><div class="step">ขั้นตอนที่ 2 / 11</div></div>
+        <div class="card">
+            <h2>🎭 เลือกการกระทำของ Eve</h2>
+            <div class="opts">
+                <div class="opt" id="eo1" onclick="selEve(1)"><div class="ic">😇✨</div><div><h4>ไม่ดักฟัง</h4><p>โฟตอนเดินทางถึง Bob อย่างปลอดภัย</p></div></div>
+                <div class="opt" id="eo2" onclick="selEve(2)"><div class="ic">🎲🔍</div><div><h4>ดักฟังแบบสุ่ม (~50%)</h4><p>Eve สุ่มดักฟังบางตำแหน่ง</p></div></div>
+                <div class="opt" id="eo3" onclick="selEve(3)"><div class="ic">😈💯</div><div><h4>ดักฟังทั้งหมด</h4><p>Eve ดักฟังทุกโฟตอน!</p></div></div>
+                <div class="opt" id="eo4" onclick="selEve(4)"><div class="ic">🎯👆</div><div><h4>เลือกเอง</h4><p>คลิกเลือกตำแหน่งที่ต้องการดักฟัง</p></div></div>
+            </div>
+        </div>
+        <div class="card" id="customEve" style="display:none;">
+            <h2>🎯 เลือกตำแหน่งที่จะดักฟัง</h2>
+            <div class="grid" id="eveGrid"></div>
+            <p style="text-align:center;color:#888;">เลือกแล้ว: <strong id="eveCnt">0</strong> ตำแหน่ง</p>
+        </div>
+        <div class="nav"><button class="btn btn-s" onclick="go(2)">← ย้อนกลับ</button><button class="btn btn-d" id="eveConf" onclick="confEve()" disabled>🦹‍♀️ ยืนยัน →</button></div>
+    </div>
+</div>
+
+<!-- Page 4: Eve Result -->
+<div class="page" id="p4">
+    <div class="container">
+        <div class="header"><h1>🦹‍♀️ ผลการดักฟัง</h1><div class="step">ขั้นตอนที่ 3 / 11</div></div>
+        <div class="card">
+            <div id="noEve" style="display:none;text-align:center;padding:30px;">
+                <div style="font-size:5em;">😇✨</div>
+                <h2 style="margin:20px 0;color:#4CAF50;">Eve ไม่ได้ดักฟัง!</h2>
+                <p>โฟตอนเดินทางถึง Bob โดยปลอดภัย 🎉</p>
+            </div>
+            <div id="yesEve" style="display:none;">
+                <h2 style="color:#F44336;">😈 Eve ดักฟังแล้ว!</h2>
+                <div class="info danger">⚠️ Eve ต้องสุ่มฐาน ถ้าสุ่มผิด โฟตอนจะเปลี่ยน!</div>
+                <div style="overflow-x:auto;"><table><thead><tr><th>ตำแหน่ง</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr></thead><tbody id="eveTb"></tbody></table></div>
+                <div class="info warn" id="eveWarn"></div>
+            </div>
+        </div>
+        <div class="nav"><button class="btn btn-s" onclick="go(3)">← ย้อนกลับ</button><button class="btn btn-g" onclick="go(5)">ถัดไป →</button></div>
+    </div>
+</div>
+
+<!-- Page 5: Bob Receive -->
+<div class="page" id="p5">
+    <div class="container">
+        <div class="header"><h1>👦💻 Bob รับโฟตอน</h1><div class="step">ขั้นตอนที่ 4 / 11</div></div>
+        <div class="card">
+            <h2>📥 โฟตอนที่ Bob ได้รับ</h2>
+            <div class="grid" id="bobRecv"></div>
+            <div class="info">💡 Bob ยังไม่รู้ว่า Alice ใช้ฐานอะไร ต้องสุ่มเลือกเอง!</div>
+        </div>
+        <div class="nav"><button class="btn btn-s" onclick="go(4)">← ย้อนกลับ</button><button class="btn btn-g" onclick="go(6)">ถัดไป →</button></div>
+    </div>
+</div>
+
+<!-- Page 6: Bob Measure -->
+<div class="page" id="p6">
+    <div class="container">
+        <div class="header"><h1>👦💻 Bob วัดโฟตอน</h1><div class="step">ขั้นตอนที่ 5 / 11</div></div>
+        <div class="card">
+            <h2>🔬 สุ่มฐานและวัด</h2>
+            <div class="btn-grp"><button class="btn btn-p" id="btnB" onclick="bobMeasure()">🔬 สุ่มและวัด!</button></div>
+            <div id="bobRes" style="display:none;">
+                <h3>📊 ผลการวัดของ Bob:</h3>
+                <div style="overflow-x:auto;"><table><thead><tr><th>ตำแหน่ง</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr></thead><tbody id="bobTb"></tbody></table></div>
+                <div class="info success">✅ Bob วัดเสร็จแล้ว!</div>
+            </div>
+        </div>
+        <div class="nav"><button class="btn btn-s" onclick="go(5)">← ย้อนกลับ</button><button class="btn btn-g" id="to7" onclick="go(7)" disabled>ถัดไป →</button></div>
+    </div>
+</div>
+
+<!-- Page 7: Compare Basis -->
+<div class="page" id="p7">
+    <div class="container">
+        <div class="header"><h1>📞 เปรียบเทียบฐาน</h1><div class="step">ขั้นตอนที่ 6 / 11</div></div>
+        <div class="card">
+            <h2>📱 Alice และ Bob โทรคุยกัน</h2>
+            <div class="btn-grp"><button class="btn btn-w" id="btnC" onclick="compBasis()">📞 เปรียบเทียบ</button></div>
+            <div id="compRes" style="display:none;">
+                <div style="overflow-x:auto;"><table><thead><tr><th>ตำแหน่ง</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr></thead><tbody id="compTb"></tbody></table></div>
+                <div class="stats">
+                    <div class="stat"><div class="v" id="matchN">-</div><div class="l">✅ ฐานตรงกัน</div></div>
+                    <div class="stat"><div class="v" id="discN">-</div><div class="l">❌ ทิ้งไป</div></div>
+                </div>
+                <div class="info success">✅ ตำแหน่งที่ใช้ได้: <span id="matchPos">-</span></div>
+            </div>
+        </div>
+        <div class="nav"><button class="btn btn-s" onclick="go(6)">← ย้อนกลับ</button><button class="btn btn-g" id="to8" onclick="go(8)" disabled>ถัดไป →</button></div>
+    </div>
+</div>
+
+<!-- Page 8: Compare Bits -->
+<div class="page" id="p8">
+    <div class="container">
+        <div class="header"><h1>🔍 เปรียบเทียบบิต</h1><div class="step">ขั้นตอนที่ 7 / 11</div></div>
+        <div class="card">
+            <h2>📊 เฉพาะตำแหน่งที่ฐานตรงกัน</h2>
+            <div style="overflow-x:auto;"><table id="bitTb"></table></div>
+            <div class="stats" id="errStats"></div>
+        </div>
+        <div class="nav"><button class="btn btn-s" onclick="go(7)">← ย้อนกลับ</button><button class="btn btn-g" onclick="go(9)">ถัดไป →</button></div>
+    </div>
+</div>
+
+<!-- Page 9: QBER -->
+<div class="page" id="p9">
+    <div class="container">
+        <div class="header"><h1>🧮 คำนวณ QBER</h1><div class="step">ขั้นตอนที่ 8 / 11</div></div>
+        <div class="card">
+            <h2>📐 สูตร QBER</h2>
+            <div style="background:linear-gradient(135deg,#E3F2FD,#BBDEFB);padding:20px;border-radius:15px;text-align:center;">
+                <div style="font-size:1.3em;color:#1565C0;">QBER = (บิตผิด ÷ บิตที่ฐานตรง) × 100%</div>
+            </div>
+        </div>
+        <div class="card">
+            <h2>🧮 ผลการคำนวณ</h2>
+            <div id="qberCalc"></div>
+            <div class="result neutral" id="qberRes"></div>
+            <div class="info warn">
+                <strong>📌 เกณฑ์ตัดสิน:</strong><br>
+                • QBER < 11% → มักจะปลอดภัย<br>
+                • QBER ≥ 11% → มักจะมีการดักฟัง<br>
+                <span style="color:#888;">คุณต้องตัดสินใจเอง!</span>
+            </div>
+        </div>
+        <div class="nav"><button class="btn btn-s" onclick="go(8)">← ย้อนกลับ</button><button class="btn btn-g" onclick="go(10)">ถัดไป →</button></div>
+    </div>
+</div>
+
+<!-- Page 10: Decision -->
+<div class="page" id="p10">
+    <div class="container">
+        <div class="header"><h1>🤔 ตัดสินใจ!</h1><div class="step">ขั้นตอนที่ 9 / 11</div></div>
+        <div class="card">
+            <h2>🔑 รหัสลับที่ได้</h2>
+            <div class="key-box">
+                <p>รหัสที่พร้อมใช้งาน:</p>
+                <div class="key" id="sKey">-</div>
+                <p style="color:#666;">จำนวน <strong id="keyLen">-</strong> บิต</p>
+            </div>
+        </div>
+        <div class="card">
+            <h2>📊 ข้อมูลที่คุณมี</h2>
+            <div class="stats">
+                <div class="stat"><div class="v" id="decMatch">-</div><div class="l">บิตที่ฐานตรง</div></div>
+                <div class="stat"><div class="v" id="decErr">-</div><div class="l">บิตที่ค่าผิด</div></div>
+                <div class="stat"><div class="v" id="decQber">-</div><div class="l">QBER</div></div>
+            </div>
+        </div>
+        <div class="card">
+            <h2>❓ คุณจะใช้รหัสนี้หรือไม่?</h2>
+            <p style="text-align:center;color:#F57F17;font-weight:bold;">⚠️ ตัดสินใจให้ดี! ถ้าผิดพลาดจะแพ้เกม! ⚠️</p>
+            <div class="dec-btns">
+                <div class="dec-btn use" onclick="decide(true)"><div class="ic">✅🔓</div><h3>ใช้รหัส!</h3><p>เชื่อว่าปลอดภัย</p></div>
+                <div class="dec-btn disc" onclick="decide(false)"><div class="ic">❌🚫</div><h3>ไม่ใช้รหัส!</h3><p>เชื่อว่าถูกดักฟัง</p></div>
+            </div>
+        </div>
+        <div class="nav"><button class="btn btn-s" onclick="go(9)">← ย้อนกลับ</button></div>
+    </div>
+</div>
+
+<!-- Page 11: Game Result -->
+<div class="page" id="p11">
+    <div class="container">
+        <div class="header"><h1>🎮 ผลลัพธ์!</h1><div class="step">ขั้นตอนที่ 10 / 11</div></div>
+        <div class="game-res" id="gameRes"></div>
+        <div class="card" id="explainCard"></div>
+        <div class="btn-grp"><button class="btn btn-p" onclick="go(12)">📊 ดูสรุป →</button></div>
+    </div>
+</div>
+
+<!-- Page 12: Summary 1 -->
+<div class="page" id="p12">
+    <div class="container">
+        <div class="header"><h1>📊 สรุปผล (1/2)</h1><div class="step">ขั้นตอนที่ 11 / 11</div></div>
+        <div class="card">
+            <h2>📈 สถิติการทดลอง</h2>
+            <div class="stats" id="finalStats"></div>
+        </div>
+        <div class="card">
+            <h2>📋 ตารางสรุป</h2>
+            <div style="overflow-x:auto;"><table id="sumTable"><thead><tr><th>ตำแหน่ง</th><th>Alice บิต</th><th>Alice ฐาน</th><th>Eve?</th><th>Bob ฐาน</th><th>Bob บิต</th><th>ฐานตรง</th><th>ค่าตรง</th></tr></thead><tbody id="sumTb"></tbody></table></div>
+        </div>
+        <div class="nav"><button class="btn btn-s" onclick="go(11)">← ย้อนกลับ</button><button class="btn btn-g" onclick="go(13)">ถัดไป →</button></div>
+    </div>
+</div>
+
+<!-- Page 13: Summary 2 -->
+<div class="page" id="p13">
+    <div class="container">
+        <div class="header"><h1>📖 บทเรียน (2/2)</h1><div class="step">ขั้นตอนที่ 11 / 11</div></div>
+        <div class="card" id="lessonCard"></div>
+        <div class="card">
+            <h2>🔑 หลักการ BB84 protocol </h2>
+            <div class="timeline">
+                <div class="tl-item"><h4>1. 👧 Alice ส่งโฟตอน</h4><p>สุ่มบิตและฐาน แล้วส่งไป</p></div>
+                <div class="tl-item"><h4>2. 👦 Bob วัดโฟตอน</h4><p>สุ่มฐานวัด ถ้าตรงได้ค่าถูก</p></div>
+                <div class="tl-item"><h4>3. 📞 เปรียบเทียบฐาน</h4><p>บอกฐานกัน เก็บเฉพาะที่ตรง</p></div>
+                <div class="tl-item"><h4>4. 🧮 คำนวณ QBER</h4><p>ถ้า ≥ 11% มักมีคนดักฟัง</p></div>
+                <div class="tl-item"><h4>5. 🔬 ทำไมจับได้?</h4><p>ในควอนตัม "วัด = รบกวน"!</p></div>
+            </div>
+        </div>
+        <div class="btn-grp">
+            <button class="btn btn-p" onclick="restart()">🔄 เล่นใหม่</button>
+            <button class="btn btn-s" onclick="backToStart()">📖 หน้าแรก</button>
+        </div>
+        <div class="nav"><button class="btn btn-s" onclick="go(12)">← ย้อนกลับ</button></div>
+    </div>
+</div>
+
+<!-- Progress Dots -->
+<div class="dots">
+    <div class="dot" id="d1"></div><div class="dot" id="d2"></div><div class="dot" id="d3"></div>
+    <div class="dot" id="d4"></div><div class="dot" id="d5"></div><div class="dot" id="d6"></div>
+    <div class="dot" id="d7"></div><div class="dot" id="d8"></div><div class="dot" id="d9"></div>
+    <div class="dot" id="d10"></div><div class="dot" id="d11"></div><div class="dot" id="d12"></div>
+    <div class="dot" id="d13"></div>
+</div>
+
+<script>
+// ==================== GAME STATE ====================
+let G = {
+    a: {b:[], s:[], p:[]},
+    e: {m:0, i:[], s:[], p:[]},
+    b: {s:[], b:[], r:[]},
+    match: [],
+    err: 0,
+    qber: 0,
+    dec: null,
+    win: false
+};
+
+const PM = { plus:{0:'↑',1:'→'}, cross:{0:'↗',1:'↘'} };
+const BS = { plus:'➕', cross:'✖️' };
+let cur = 1;
+
+// ==================== MODAL ====================
+function openModal(char) {
+    document.getElementById('modal' + char).classList.add('active');
+}
+function closeModal(char) {
+    document.getElementById('modal' + char).classList.remove('active');
+}
+
+// ==================== RESET ====================
+function resetGame() {
+    G = { a:{b:[],s:[],p:[]}, e:{m:0,i:[],s:[],p:[]}, b:{s:[],b:[],r:[]}, match:[], err:0, qber:0, dec:null, win:false };
+    document.getElementById('btnA').disabled = false;
+    document.getElementById('aliceAnim').style.display = 'none';
+    document.getElementById('aliceRes').style.display = 'none';
+    document.getElementById('to3').disabled = true;
+    document.querySelectorAll('.opt').forEach(e => e.classList.remove('sel'));
+    document.getElementById('customEve').style.display = 'none';
+    document.getElementById('eveConf').disabled = true;
+    document.getElementById('eveCnt').textContent = '0';
+    document.getElementById('noEve').style.display = 'none';
+    document.getElementById('yesEve').style.display = 'none';
+    document.getElementById('btnB').disabled = false;
+    document.getElementById('bobRes').style.display = 'none';
+    document.getElementById('to7').disabled = true;
+    document.getElementById('btnC').disabled = false;
+    document.getElementById('compRes').style.display = 'none';
+    document.getElementById('to8').disabled = true;
+}
+
+// ==================== NAVIGATION ====================
+function go(n) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('p'+n).classList.add('active');
+    cur = n;
+    for(let i=1; i<=13; i++) {
+        let d = document.getElementById('d'+i);
+        d.classList.remove('active','done');
+        if(i < cur) d.classList.add('done');
+        if(i === cur) d.classList.add('active');
+    }
+    window.scrollTo(0,0);
+    if(n === 5) setupP5();
+    if(n === 8) setupP8();
+    if(n === 9) setupP9();
+    if(n === 10) setupP10();
+    if(n === 12) setupP12();
+    if(n === 13) setupP13();
+}
+function restart() { resetGame(); go(2); }
+function backToStart() { resetGame(); go(1); }
+
+// ==================== ALICE ====================
+function aliceSend() {
+    document.getElementById('btnA').disabled = true;
+    document.getElementById('aliceAnim').style.display = 'block';
+    G.a = {b:[], s:[], p:[]};
+    for(let i=0; i<10; i++) {
+        let bit = Math.random() < 0.5 ? 0 : 1;
+        let bas = Math.random() < 0.5 ? 'plus' : 'cross';
+        G.a.b.push(bit);
+        G.a.s.push(bas);
+        G.a.p.push(PM[bas][bit]);
+    }
+    let animBox = document.getElementById('aliceAnimBox');
+    for(let i=0; i<10; i++) {
+        setTimeout(() => {
+            let ph = document.createElement('div');
+            ph.className = 'photon-particle';
+            ph.textContent = G.a.p[i];
+            ph.style.animation = 'flyPhoton 1s forwards';
+            animBox.appendChild(ph);
+            setTimeout(() => ph.remove(), 1000);
+        }, i * 300);
+    }
+    setTimeout(() => {
+        let grid = '', r1 = '<tr><td><strong>บิต</strong></td>', r2 = '<tr><td><strong>ฐาน</strong></td>', r3 = '<tr><td><strong>โฟตอน</strong></td>';
+        for(let i=0; i<10; i++) {
+            grid += `<div class="box"><div class="num">#${i+1}</div><div class="val">${G.a.p[i]}</div></div>`;
+            r1 += `<td class="bit">${G.a.b[i]}</td>`;
+            r2 += `<td class="bas">${BS[G.a.s[i]]}</td>`;
+            r3 += `<td class="pho">${G.a.p[i]}</td>`;
+        }
+        document.getElementById('aliceGrid').innerHTML = grid;
+        document.getElementById('aliceTb').innerHTML = r1+'</tr>'+r2+'</tr>'+r3+'</tr>';
+        document.getElementById('aliceRes').style.display = 'block';
+        document.getElementById('to3').disabled = false;
+        let eg = '';
+        for(let i=0; i<10; i++) {
+            eg += `<div class="box" id="eb${i}" onclick="togEve(${i})"><div class="num">#${i+1}</div><div class="val">${G.a.p[i]}</div><div class="st" id="es${i}">-</div></div>`;
+        }
+        document.getElementById('eveGrid').innerHTML = eg;
+    }, 3500);
+}
+
+// ==================== EVE ====================
+function selEve(o) {
+    document.querySelectorAll('.opt').forEach(e => e.classList.remove('sel'));
+    document.getElementById('eo'+o).classList.add('sel');
+    G.e.m = o; G.e.i = [];
+    for(let i=0; i<10; i++) { document.getElementById('eb'+i).classList.remove('sel'); document.getElementById('es'+i).textContent = '-'; }
+    if(o === 1) document.getElementById('customEve').style.display = 'none';
+    else if(o === 2) { document.getElementById('customEve').style.display = 'none'; for(let i=0; i<10; i++) if(Math.random() < 0.5) G.e.i.push(i); }
+    else if(o === 3) { document.getElementById('customEve').style.display = 'none'; G.e.i = [0,1,2,3,4,5,6,7,8,9]; }
+    else document.getElementById('customEve').style.display = 'block';
+    document.getElementById('eveCnt').textContent = G.e.i.length;
+    document.getElementById('eveConf').disabled = false;
+}
+function togEve(i) {
+    if(G.e.m !== 4) return;
+    let idx = G.e.i.indexOf(i);
+    if(idx === -1) { G.e.i.push(i); document.getElementById('eb'+i).classList.add('sel'); document.getElementById('es'+i).textContent = '🦹‍♀️'; }
+    else { G.e.i.splice(idx, 1); document.getElementById('eb'+i).classList.remove('sel'); document.getElementById('es'+i).textContent = '-'; }
+    document.getElementById('eveCnt').textContent = G.e.i.length;
+}
+function confEve() {
+    G.e.s = []; G.e.p = [...G.a.p];
+    if(G.e.i.length === 0) { document.getElementById('noEve').style.display = 'block'; document.getElementById('yesEve').style.display = 'none'; }
+    else {
+        document.getElementById('noEve').style.display = 'none';
+        document.getElementById('yesEve').style.display = 'block';
+        let r1 = '<tr><td><strong>เดิม</strong></td>', r2 = '<tr><td><strong>ดักฟัง?</strong></td>', r3 = '<tr><td><strong>ฐาน Eve</strong></td>', r4 = '<tr><td><strong>ใหม่</strong></td>', chg = 0;
+        for(let i=0; i<10; i++) {
+            r1 += `<td class="pho">${G.a.p[i]}</td>`;
+            if(G.e.i.includes(i)) {
+                r2 += `<td style="color:#F44336;">🦹‍♀️</td>`;
+                let eb = Math.random() < 0.5 ? 'plus' : 'cross'; G.e.s[i] = eb;
+                let ebit = (eb === G.a.s[i]) ? G.a.b[i] : (Math.random() < 0.5 ? 0 : 1);
+                let np = PM[eb][ebit]; G.e.p[i] = np;
+                r3 += `<td class="bas">${BS[eb]}</td>`;
+                if(np !== G.a.p[i]) { r4 += `<td class="pho" style="color:#F44336;">${np}</td>`; chg++; } else r4 += `<td class="pho">${np}</td>`;
+            } else { r2 += `<td style="color:#888;">-</td>`; r3 += `<td>-</td>`; r4 += `<td class="pho">${G.a.p[i]}</td>`; G.e.s[i] = null; }
+        }
+        document.getElementById('eveTb').innerHTML = r1+'</tr>'+r2+'</tr>'+r3+'</tr>'+r4+'</tr>';
+        document.getElementById('eveWarn').innerHTML = `📊 ดักฟัง ${G.e.i.length} ตำแหน่ง | โฟตอนเปลี่ยน ${chg} ตัว`;
+    }
+    go(4);
+}
+
+// ==================== BOB ====================
+function setupP5() {
+    G.b.r = [...G.e.p];
+    let h = '';
+    for(let i=0; i<10; i++) h += `<div class="box"><div class="num">#${i+1}</div><div class="val">${G.b.r[i]}</div></div>`;
+    document.getElementById('bobRecv').innerHTML = h;
+}
+function bobMeasure() {
+    document.getElementById('btnB').disabled = true;
+    G.b.s = []; G.b.b = [];
+    let r1 = '<tr><td><strong>โฟตอน</strong></td>', r2 = '<tr><td><strong>ฐาน</strong></td>', r3 = '<tr><td><strong>บิต</strong></td>';
+    for(let i=0; i<10; i++) {
+        let p = G.b.r[i], bs = Math.random() < 0.5 ? 'plus' : 'cross'; G.b.s.push(bs);
+        let pb, pbit;
+        if(p === '↑') { pb = 'plus'; pbit = 0; } else if(p === '→') { pb = 'plus'; pbit = 1; }
+        else if(p === '↗') { pb = 'cross'; pbit = 0; } else { pb = 'cross'; pbit = 1; }
+        let bit = (bs === pb) ? pbit : (Math.random() < 0.5 ? 0 : 1); G.b.b.push(bit);
+        r1 += `<td class="pho">${p}</td>`; r2 += `<td class="bas">${BS[bs]}</td>`; r3 += `<td class="bit">${bit}</td>`;
+    }
+    document.getElementById('bobTb').innerHTML = r1+'</tr>'+r2+'</tr>'+r3+'</tr>';
+    document.getElementById('bobRes').style.display = 'block';
+    document.getElementById('to7').disabled = false;
+}
+
+// ==================== COMPARE ====================
+function compBasis() {
+    document.getElementById('btnC').disabled = true;
+    G.match = [];
+    let r1 = '<tr><td><strong>Alice ฐาน</strong></td>', r2 = '<tr><td><strong>Bob ฐาน</strong></td>', r3 = '<tr><td><strong>ตรงกัน?</strong></td>';
+    for(let i=0; i<10; i++) {
+        let m = G.a.s[i] === G.b.s[i]; if(m) G.match.push(i);
+        let c = m ? 'match' : 'nomatch';
+        r1 += `<td class="${c} bas">${BS[G.a.s[i]]}</td>`;
+        r2 += `<td class="${c} bas">${BS[G.b.s[i]]}</td>`;
+        r3 += `<td class="${c}">${m ? '✅' : '❌'}</td>`;
+    }
+    document.getElementById('compTb').innerHTML = r1+'</tr>'+r2+'</tr>'+r3+'</tr>';
+    document.getElementById('matchN').textContent = G.match.length;
+    document.getElementById('discN').textContent = 10 - G.match.length;
+    document.getElementById('matchPos').textContent = G.match.map(i => i+1).join(', ') || 'ไม่มี';
+    document.getElementById('compRes').style.display = 'block';
+    document.getElementById('to8').disabled = false;
+}
+
+// ==================== BIT COMPARE ====================
+function setupP8() {
+    let hd = '<thead><tr><th>ตำแหน่ง</th>', r1 = '<tr><td><strong>Alice ฐาน</strong></td>', r2 = '<tr><td><strong>Alice บิต</strong></td>';
+    let r3 = '<tr><td><strong>Bob ฐาน</strong></td>', r4 = '<tr><td><strong>Bob บิต</strong></td>', r5 = '<tr><td><strong>ค่าตรง?</strong></td>';
+    G.err = 0;
+    for(const i of G.match) {
+        let ok = G.a.b[i] === G.b.b[i]; if(!ok) G.err++;
+        hd += `<th>${i+1}</th>`;
+        r1 += `<td class="bas">${BS[G.a.s[i]]}</td>`; r2 += `<td class="bit">${G.a.b[i]}</td>`;
+        r3 += `<td class="bas">${BS[G.b.s[i]]}</td>`; r4 += `<td class="bit" ${ok ? '' : 'style="color:#F44336;"'}>${G.b.b[i]}</td>`;
+        r5 += `<td>${ok ? '✅' : '❌'}</td>`;
+    }
+    document.getElementById('bitTb').innerHTML = hd + '</tr></thead><tbody>' + r1+'</tr>'+r2+'</tr>'+r3+'</tr>'+r4+'</tr>'+r5+'</tr></tbody>';
+    document.getElementById('errStats').innerHTML = `
+        <div class="stat"><div class="v">${G.match.length}</div><div class="l">บิตที่ฐานตรง</div></div>
+        <div class="stat"><div class="v" style="color:#4CAF50;">${G.match.length - G.err}</div><div class="l">ค่าถูก</div></div>
+        <div class="stat"><div class="v" style="color:#F44336;">${G.err}</div><div class="l">ค่าผิด</div></div>`;
+}
+
+// ==================== QBER ====================
+function setupP9() {
+    let n = G.match.length;
+    G.qber = n > 0 ? (G.err / n * 100) : 0;
+    document.getElementById('qberCalc').innerHTML = `
+        <div class="stats">
+            <div class="stat"><div class="v">${n}</div><div class="l">บิตที่ฐานตรง</div></div>
+            <div class="stat"><div class="v">${G.err}</div><div class="l">บิตที่ค่าผิด</div></div>
+        </div>
+        <div style="background:linear-gradient(135deg,#E3F2FD,#BBDEFB);padding:20px;border-radius:15px;text-align:center;margin:20px 0;">
+            <div style="font-size:1.2em;color:#1565C0;">QBER = ${G.err} ÷ ${n} × 100% = <strong style="font-size:1.6em;">${G.qber.toFixed(1)}%</strong></div>
+        </div>`;
+    document.getElementById('qberRes').innerHTML = `<div class="ic">🤔</div><h2>ผลการคำนวณ QBER</h2><div class="qber">${G.qber.toFixed(1)}%</div><p style="color:#666;">คุณต้องตัดสินใจเองว่าจะใช้รหัสหรือไม่!</p>`;
+}
+
+// ==================== DECISION ====================
+function setupP10() {
+    let key = G.match.map(i => G.a.b[i]).join('');
+    document.getElementById('sKey').textContent = key || '-';
+    document.getElementById('keyLen').textContent = key.length;
+    document.getElementById('decMatch').textContent = G.match.length;
+    document.getElementById('decErr').textContent = G.err;
+    document.getElementById('decQber').textContent = G.qber.toFixed(1) + '%';
+}
+
+function decide(use) {
+    G.dec = use;
+    // ✅ แก้ไข: ปลอดภัย = QBER < 11%
+    let actualSafe = G.qber < 11;
+    G.win = actualSafe ? use : !use;
+    setupP11();
+    go(11);
+}
+
+// ==================== GAME RESULT ====================
+function setupP11() {
+    let res = document.getElementById('gameRes');
+    let exp = document.getElementById('explainCard');
+    let actualSafe = G.qber < 11;
+    let hadEve = G.e.i.length > 0;
+    
+    if(G.win) {
+        res.className = 'game-res win';
+        res.innerHTML = `<div class="ic">🏆🎉</div><h2>ยินดีด้วย! คุณชนะ!</h2><p style="font-size:1.2em;">ตัดสินใจถูกต้องเยี่ยมมาก! 🌟</p>`;
+    } else {
+        res.className = 'game-res lose';
+        res.innerHTML = `<div class="ic">💔😢</div><h2>เสียใจด้วย! คุณแพ้</h2><p style="font-size:1.2em;">ลองใหม่อีกครั้งนะ! 💪</p>`;
+    }
+    
+    let expH = '<h2>📖 อธิบายผลลัพธ์</h2>';
+    expH += `<div class="info ${hadEve ? 'warn' : 'success'}"><strong>Eve:</strong> ${hadEve ? '🦹‍♀️ ดักฟัง ' + G.e.i.length + ' ตำแหน่ง' : '😇 ไม่ได้ดักฟัง'}</div>`;
+    expH += `<div class="info ${actualSafe ? 'success' : 'danger'}"><strong>QBER = ${G.qber.toFixed(1)}%</strong><br>${actualSafe ? '✅ ต่ำกว่า 11% → ถือว่าปลอดภัย!' : '❌ สูงกว่าหรือเท่ากับ 11% → ไม่ปลอดภัย!'}</div>`;
+    expH += `<div class="info"><strong>คุณเลือก:</strong> ${G.dec ? '✅ ใช้รหัส' : '❌ ไม่ใช้รหัส'}</div>`;
+    
+    if(actualSafe && G.dec) expH += `<div class="info success">✅ <strong>ถูกต้อง!</strong><br>QBER ต่ำ = ปลอดภัย คุณเลือกใช้รหัส = ชนะ!</div>`;
+    else if(actualSafe && !G.dec) expH += `<div class="info danger">❌ <strong>ผิดพลาด!</strong><br>QBER ต่ำ = ปลอดภัย แต่คุณเลือกไม่ใช้ = เสียรหัสไปฟรี!</div>`;
+    else if(!actualSafe && !G.dec) expH += `<div class="info success">✅ <strong>ถูกต้อง!</strong><br>QBER สูง = ไม่ปลอดภัย คุณเลือกไม่ใช้รหัส = ปกป้องข้อมูลได้!</div>`;
+    else expH += `<div class="info danger">❌ <strong>ผิดพลาด!</strong><br>QBER สูง = ไม่ปลอดภัย แต่คุณเลือกใช้รหัส = อาจถูกดักฟัง!</div>`;
+    
+    if(hadEve && G.qber < 11) {
+        expH += `<div class="info warn"><strong>💡 กรณีพิเศษ:</strong><br>Eve ดักฟังจริง แต่ QBER ยังต่ำ เพราะ Eve "โชคดี" สุ่มฐานถูกหลายครั้ง<br>ในทางปฏิบัติ ถ้า QBER < 11% เราถือว่าปลอดภัยพอที่จะใช้รหัสได้</div>`;
+    }
+    
+    exp.innerHTML = expH;
+}
+
+// ==================== SUMMARY ====================
+function setupP12() {
+    let corr = G.match.length - G.err;
+    document.getElementById('finalStats').innerHTML = `
+        <div class="stat"><div class="v">10</div><div class="l">บิตทั้งหมด</div></div>
+        <div class="stat"><div class="v">${G.e.i.length}</div><div class="l">Eve ดักฟัง</div></div>
+        <div class="stat"><div class="v">${G.match.length}</div><div class="l">ฐานตรง</div></div>
+        <div class="stat"><div class="v" style="color:#4CAF50;">${corr}</div><div class="l">ค่าถูก</div></div>
+        <div class="stat"><div class="v" style="color:#F44336;">${G.err}</div><div class="l">ค่าผิด</div></div>
+        <div class="stat"><div class="v">${G.qber.toFixed(1)}%</div><div class="l">QBER</div></div>`;
+    
+    let tb = '';
+    for(let i=0; i<10; i++) {
+        let bm = G.a.s[i] === G.b.s[i];
+        let vm = G.a.b[i] === G.b.b[i];
+        let ei = G.e.i.includes(i);
+        tb += `<tr>
+            <td>${i+1}</td>
+            <td class="bit">${G.a.b[i]}</td>
+            <td class="bas">${BS[G.a.s[i]]}</td>
+            <td>${ei ? '🦹‍♀️' : '-'}</td>
+            <td class="bas">${BS[G.b.s[i]]}</td>
+            <td class="bit">${G.b.b[i]}</td>
+            <td>${bm ? '✅' : '❌'}</td>
+            <td>${bm ? (vm ? '✅' : '❌') : '-'}</td>
+        </tr>`;
+    }
+    document.getElementById('sumTb').innerHTML = tb;
+}
+
+function setupP13() {
+    let h = '<h2>💡 บทเรียนจากเกมนี้</h2>';
+    if(G.e.i.length === 0) {
+        h += `<div class="info success"><strong>😇 กรณีนี้: ไม่มีการดักฟัง</strong><p>เมื่อไม่มี Eve ดักฟัง QBER จะต่ำมาก (ใกล้ 0%)</p></div>`;
+    } else {
+        h += `<div class="info danger"><strong>🦹‍♀️ กรณีนี้: มีการดักฟัง ${G.e.i.length} ตำแหน่ง</strong><p>Eve ต้องสุ่มฐาน ถ้าสุ่มผิด โฟตอนจะเปลี่ยน ทำให้ QBER สูงขึ้น</p><p><strong>ทฤษฎี:</strong> ดักฟังทุกบิต → QBER ≈ 25%</p></div>`;
+    }
+    h += `<div class="info warn"><strong>💭 ข้อคิด:</strong><p>QBER ที่คุณเห็นคือ <strong>${G.qber.toFixed(1)}%</strong></p><p>เกณฑ์ทั่วไปคือ 11%</p></div>`;
+    h += `<div class="info"><strong>🔬 ทำไมจับการดักฟังได้?</strong><p>ในฟิสิกส์ควอนตัม <strong>"การวัด = การรบกวน"</strong></p><p>Eve ไม่สามารถ copy โฟตอนได้ ต้องวัดแล้วส่งใหม่ ทำให้เกิด Error!</p></div>`;
+    document.getElementById('lessonCard').innerHTML = h;
+}
+
+// ==================== INIT ====================
+go(1);
+</script>
+</body>
+</html>
